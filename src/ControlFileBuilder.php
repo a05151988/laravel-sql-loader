@@ -24,6 +24,7 @@ class ControlFileBuilder implements Stringable
 
         $sql = Str::of($template)
             ->replace('$OPTIONS', $this->options())
+            ->replace("\$CHARACTERSET\n", $this->characterset())
             ->replace('$FILES', $this->inputFiles())
             ->replace('$METHOD', $this->method())
             ->replace('$INSERTS', $this->inserts())
@@ -41,6 +42,17 @@ class ControlFileBuilder implements Stringable
     protected function getStub(): string
     {
         return __DIR__.'/stubs/control.stub';
+    }
+
+    protected function characterset(): string
+    {
+        $charset = $this->loader->characterset ?? config('sql-loader.characterset');
+
+        if (! $charset) {
+            return '';
+        }
+
+        return 'CHARACTERSET '.$charset.PHP_EOL;
     }
 
     protected function options(): string
