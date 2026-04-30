@@ -120,4 +120,57 @@ describe('Control File Builder', function () {
             ->and($controlFile)->toContain('2,name-2,email-2')
             ->and($controlFile)->toContain('3,"name,-2","email""-2"');
     });
+
+    test('it includes characterset from config by default', function () {
+        config(['sql-loader.characterset' => 'AL32UTF8']);
+
+        $loader = new SQLLoader(['skip=1']);
+        $loader->inFile(__DIR__.'/../data/users.dat')
+            ->as('users.ctl')
+            ->into(
+                table: 'users',
+                columns: ['id', 'name', 'email'],
+            );
+
+        $ctl = new ControlFileBuilder($loader);
+        $controlFile = $ctl->build();
+
+        expect($controlFile)->toContain('CHARACTERSET AL32UTF8');
+    });
+
+    test('it uses characterset set via method over config', function () {
+        config(['sql-loader.characterset' => 'AL32UTF8']);
+
+        $loader = new SQLLoader(['skip=1']);
+        $loader->inFile(__DIR__.'/../data/users.dat')
+            ->as('users.ctl')
+            ->characterset('UTF8')
+            ->into(
+                table: 'users',
+                columns: ['id', 'name', 'email'],
+            );
+
+        $ctl = new ControlFileBuilder($loader);
+        $controlFile = $ctl->build();
+
+        expect($controlFile)->toContain('CHARACTERSET UTF8')
+            ->and($controlFile)->not->toContain('CHARACTERSET AL32UTF8');
+    });
+
+    test('it omits characterset line when config is null and no method is called', function () {
+        config(['sql-loader.characterset' => null]);
+
+        $loader = new SQLLoader(['skip=1']);
+        $loader->inFile(__DIR__.'/../data/users.dat')
+            ->as('users.ctl')
+            ->into(
+                table: 'users',
+                columns: ['id', 'name', 'email'],
+            );
+
+        $ctl = new ControlFileBuilder($loader);
+        $controlFile = $ctl->build();
+
+        expect($controlFile)->not->toContain('CHARACTERSET');
+    });
 });
